@@ -2,30 +2,13 @@
 
 Koizumi Live shows whether [小熊貓泉](https://www.twitch.tv/koizumi_000) is live on Twitch. When the channel is offline, it shows how long ago the latest broadcast **started**. The Traditional Chinese page works on desktop and mobile.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/YCC3741/koizumi-live)
-
-## Deploy to your Cloudflare account
-
-1. Select **Deploy to Cloudflare** above. Sign in to your own Cloudflare and GitHub accounts. Choose the Cloudflare account that manages your domain.
-2. Choose a name for your copy of the repository and the Worker. Create a new D1 database for the `DB` binding. Cloudflare replaces the all-zero database ID in `wrangler.jsonc` in your copy.
-3. Check that the deploy command is `npm run deploy`. It applies the [D1 migrations](migrations/) before publishing the Worker, static files and one-minute Cron Trigger. No Twitch API key is required.
-4. Select **Deploy**. Open the resulting site and visit `/api/status`. The first visit can fetch fresh data. Check that `checkedAt` advances after the schedule starts. [New schedules can take time to propagate](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
-
-Cloudflare connects Workers Builds to **your copy**. Push future changes to its production branch. Changes here do not automatically update your site. See [how the deployment button works](https://developers.cloudflare.com/workers/platform/deploy-buttons/).
-
-### Use your own domain
-
-In **Workers & Pages**, open your Worker and select **Settings → Domains & Routes → Add → Custom Domain**. Enter an unused hostname such as `live.example.com` and confirm. Cloudflare manages DNS and the certificate. Keep any existing website on the root domain. You do not need a CNAME to the original developer's account.
-
-Open the new hostname and its `/api/status` path. Once both work, you can disable the default URL by setting `workers_dev` to `false` in your copy and redeploying. See [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
-
 ## How it works
 
-A Cloudflare Workers Cron Trigger checks the public [IVR channel endpoint](https://api.ivr.fi/v2/twitch/user?login=koizumi_000) once a minute. IVR is an independent source and its results may be delayed. The Worker stores one row in D1. It keeps the start of the latest broadcast across sign-off and uses the latest available broadcast history if it missed a session. It cannot reconstruct a stream that neither source observed.
+The page checks the channel status on opening and once a minute while the tab is visible. The timer advances locally using server time. Dates use the Asia/Taipei time zone.
 
-The page reads `GET /api/status` on load and once per minute while visible. The timer uses server time and advances locally. Both live duration and elapsed time after sign-off count from the **start** of the broadcast. Dates use Asia/Taipei.
+The site checks the [IVR channel endpoint](https://api.ivr.fi/v2/twitch/user?login=koizumi_000) every minute and remembers the latest broadcast start time. IVR is an independent source and its results may be delayed. If the site misses a broadcast, it checks the available broadcast history.
 
-When there is no successful observation or the latest one is over 150 seconds old, a status request can check IVR directly. A conditional write to the existing D1 row reserves the attempt across all visitors. An additional check requires at least 60 seconds since the last attempt, including failed checks. Concurrent visitors briefly wait for the shared result. A newer scheduled check takes precedence over an older response. If no fresh result is available, the page reports an unconfirmed status and retains the last known start time.
+If the latest successful check is missing or more than 150 seconds old, visitors share a fresh check. The site limits these extra attempts to one per minute. When it cannot confirm the current status, it keeps the last known start time and marks the status as unconfirmed.
 
 ## Local development
 
@@ -39,22 +22,6 @@ npm run dev
 ```
 
 Open `/` or `/api/status` on the local development server to exercise the initial check. Request `/__scheduled?cron=*+*+*+*+*` to simulate a scheduled check and verify that `checkedAt` advances.
-
-## Manual deployment with Wrangler
-
-If you prefer the command line, clone the repository, run `npm ci` and sign in. Verify the target account before creating any resources.
-
-```sh
-npx wrangler login
-npx wrangler whoami
-npx wrangler d1 create koizumi-live
-```
-
-In your copy of `wrangler.jsonc`, set the existing `DB` binding's `database_name` and `database_id` to the values returned by Wrangler. Keep a single binding. Run `npm run deploy` for the first release and subsequent updates. Reuse the same database to preserve the last broadcast time. Keep credentials and local state out of Git.
-
-## Usage
-
-The schedule runs about 1,440 times per day and writes one status row per attempt. Each additional check writes the reservation and the result. Each visible visit of ten minutes normally uses around ten status requests. Static assets are served directly. Refreshes, unrelated account projects and other traffic also count towards the applicable limits. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
 
 ## Artwork and typography
 
