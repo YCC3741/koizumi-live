@@ -1,0 +1,8 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
+/fonts/*
+  Cache-Control: public, max-age=604800
+/studio.webp
+  Cache-Control: public, max-age=604800

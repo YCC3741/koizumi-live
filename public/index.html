@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0d2a">
+  <title>小熊貓泉開台了嗎？｜Koizumi Live</title>
+  <meta name="description" content="查看小熊貓泉（koizumi_000）的 Twitch 直播狀態、開台時間，以及距離上次開台過了多久。">
+  <link rel="icon" href="/paw.svg" type="image/svg+xml">
+  <link rel="preload" href="/studio.webp" as="image">
+  <link rel="preload" href="/fonts/arcade.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts/faces.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body data-state="loading">
+  <header>
+    <img src="/paw.svg" alt="" width="34" height="30">
+    <span>KOIZUMI <b>LIVE</b></span>
+  </header>
+  <main>
+    <div class="channel"><strong>小熊貓泉</strong><span>@koizumi_000</span></div>
+    <h1 aria-live="polite" aria-atomic="true">
+      <span id="status">查詢中</span>
+      <svg class="signal" viewBox="0 0 25 22" fill="currentColor" aria-hidden="true">
+        <path d="M0 10h4v12H0zm7-6h4v18H7zm7 4h4v14h-4zm7-8h4v22h-4z"/>
+      </svg>
+      <svg class="moon" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">
+        <path d="M8 0h4v2h-2v3H8v5h2v3h3v2h6v-2h3v3h-2v3h-3v2H7v-2H4v-2H2v-3H0V8h2V5h2V3h4zM17 1h2v3h3v2h-3v3h-2V6h-3V4h3z"/>
+      </svg>
+    </h1>
+    <div class="timing">
+      <p id="caption">正在確認 Twitch 直播狀態…</p>
+      <div id="timer" role="timer" aria-labelledby="caption" hidden>
+        <span id="day-group" hidden><b id="days"></b>天</span>
+        <span><b id="hours"></b>時</span>
+        <span><b id="minutes"></b>分</span>
+        <span><b id="seconds"></b>秒</span>
+      </div>
+      <p id="detail" hidden></p>
+    </div>
+    <a class="watch" href="https://www.twitch.tv/koizumi_000" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M5 0 1 4v16h6v4l4-4h4l8-8V0zm2 2h14v9l-4 4h-4l-4 4v-4H7zm4 3h2v6h-2zm5 0h2v6h-2z"/>
+      </svg>
+      <span id="link-text">前往 Twitch 頻道</span>
+      <svg class="arrow" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M4 0h12v12h-2V4h-2v2h-2v2H8v2H6v2H4v2H2v2H0v-3h2v-2h2V9h2V7h2V5h2V3h2V2H4z"/>
+      </svg>
+    </a>
+    <noscript>請開啟 JavaScript 以查看直播狀態。</noscript>
+  </main>
+  <div class="studio" aria-hidden="true"></div>
+  <footer>
+    <button id="refresh" type="button" aria-label="重新查詢直播狀態" title="重新查詢直播狀態">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M20.5 10A8.5 8.5 0 0 0 6 6L3 9m0-6v6h6m-5.5 5A8.5 8.5 0 0 0 18 18l3-3m0 6v-6h-6"/>
+      </svg>
+      <span id="updated">查詢中</span>
+    </button>
+    <span>每分鐘更新</span>
+  </footer>
+</body>
+</html>

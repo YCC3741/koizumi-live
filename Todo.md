@@ -1,0 +1,11 @@
+## [Task: koizumi-live-001] Publish the live status page for koizumi_000
+
+- [x] Confirm the channel and the meaning of elapsed time with the owner.
+- [x] Verify the public stream fields and calculate expected Free plan usage.
+- [x] Verify the Workers plan for the target account before publishing.
+- [x] Implement the one-minute check and retain the last start time in D1.
+- [x] Build a responsive Traditional Chinese page and link to the correct channel.
+- [x] Test live, offline, empty, stale and unavailable states.
+- [x] Check desktop, tablet and mobile layouts and keyboard access.
+- [ ] Review the files and push to the private YCC3741/koizumi-live repository.
+- [ ] Publish on workers.dev and verify scheduled updates and the public page.
