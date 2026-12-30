@@ -1,5 +1,6 @@
 const login = 'koizumi_000';
 const endpoint = 'https://api.ivr.fi/v2/twitch/user?login=' + login;
+export const queryTimeout = 8000;
 
 function parseStart(value, now) {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT/.test(value)) return null;
@@ -28,7 +29,7 @@ export function parseChannel(payload, now) {
 export async function queryChannel(request = fetch) {
   const response = await request(endpoint, {
     headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(queryTimeout),
   });
   if (!response.ok) throw new Error('IVR returned ' + response.status);
   return parseChannel(await response.json(), Date.now());

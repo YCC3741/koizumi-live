@@ -14,3 +14,10 @@
 
 - [x] Remove the manual refresh control and update text while retaining automatic polling.
 - [x] Check the responsive layouts and verify the published revision.
+
+## [Task: koizumi-live-003] Recover missing or stale status on demand
+
+- [x] Keep the existing schedule and check IVR on demand for empty or expired observations.
+- [x] Coordinate simultaneous visitors through D1 and limit additional attempts to one per minute.
+- [x] Verify timing boundaries, concurrent requests, upstream failures and schedule recovery.
+- [ ] Push the revision, deploy it and verify the public status and schedule.

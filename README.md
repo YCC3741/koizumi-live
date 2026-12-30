@@ -4,7 +4,9 @@
 
 A Cloudflare Workers Cron Trigger checks the public [IVR channel endpoint](https://api.ivr.fi/v2/twitch/user?login=koizumi_000) once a minute. IVR is an independent source and its results may be delayed. The Worker stores one row in D1. It keeps the start of the latest broadcast across sign-off and uses the latest available broadcast history if it missed a session. It cannot reconstruct a stream that neither source observed.
 
-The page reads `GET /api/status` on load and once per minute while visible. The timer uses server time and advances locally. Both live duration and elapsed time after sign-off count from the **start** of the broadcast. Dates use Asia/Taipei. Failed checks and observations over 150 seconds old show an unconfirmed state. There is no public write route.
+The page reads `GET /api/status` on load and once per minute while visible. The timer uses server time and advances locally. Both live duration and elapsed time after sign-off count from the **start** of the broadcast. Dates use Asia/Taipei.
+
+When there is no successful observation or the latest one is over 150 seconds old, a status request can check IVR directly. A conditional write to the existing D1 row reserves the attempt across all visitors. An additional check requires at least 60 seconds since the last attempt, including failed checks. Concurrent visitors briefly wait for the shared result. A newer scheduled check takes precedence over an older response. If no fresh result is available, the page reports an unconfirmed status and retains the last known start time.
 
 ## Local development
 
@@ -17,7 +19,7 @@ npx wrangler d1 execute DB --local --file=schema.sql
 npm run dev
 ```
 
-On the local development server, request `/__scheduled?cron=*+*+*+*+*` to simulate a scheduled check. Then open `/` or `/api/status`. A new database reports an unconfirmed state until the first check succeeds.
+Open `/` or `/api/status` on the local development server to exercise the initial check. Request `/__scheduled?cron=*+*+*+*+*` to simulate a scheduled check and verify that `checkedAt` advances.
 
 ## Deployment
 
@@ -34,7 +36,7 @@ The schema is idempotent. Check that `checkedAt` advances between two successful
 
 ## Usage
 
-The schedule runs about 1,440 times per day and writes one status row per attempt. Each visible visit of ten minutes normally uses around ten status requests. Static assets are served directly. Refreshes, unrelated account projects and other traffic also count towards the applicable limits. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
+The schedule runs about 1,440 times per day and writes one status row per attempt. Each additional check writes the reservation and the result. Each visible visit of ten minutes normally uses around ten status requests. Static assets are served directly. Refreshes, unrelated account projects and other traffic also count towards the applicable limits. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/).
 
 ## Artwork and typography
 

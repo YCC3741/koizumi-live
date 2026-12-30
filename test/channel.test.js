@@ -23,7 +23,10 @@ function database(t) {
     prepare(sql) {
       const statement = db.prepare(sql);
       return {
-        bind: (...values) => ({ run: () => statement.run(...values) }),
+        bind: (...values) => ({
+          run: () => statement.run(...values),
+          first: () => statement.get(...values),
+        }),
         first: () => statement.get(),
       };
     },
@@ -55,7 +58,6 @@ test('missing, incorrect and partial responses never imply an offline channel', 
 
 test('the same live start survives sign-off, absent history and delayed archive timestamps', async t => {
   const db = database(t);
-  assert.equal((await readStatus(db)).state, 'unknown');
   await refresh(db, () => parseChannel([live], now));
   assert.equal((await readStatus(db)).state, 'live');
   for (const user of [offline, { login, stream: null }]) {
@@ -91,7 +93,7 @@ test('a failed check retains the successful date, then recovers, then expires', 
   await refresh(db, () => parseChannel([live], now));
   assert.equal((await readStatus(db)).state, 'live');
   t.mock.timers.tick(151000);
-  assert.equal((await readStatus(db)).state, 'unknown');
+  assert.equal((await readStatus(db, () => { throw new Error('timeout'); })).state, 'unknown');
 });
 
 test('a delayed earlier check cannot overwrite the latest check', async t => {
@@ -105,17 +107,90 @@ test('a delayed earlier check cannot overwrite the latest check', async t => {
   assert.equal((await readStatus(db)).state, 'live');
 });
 
-test('the public route is read-only and database failures return unknown', async t => {
+test('the public route only accepts GET and database failures return unknown', async t => {
   const DB = database(t);
+  const upstream = t.mock.method(globalThis, 'fetch', async () => Response.json([live]));
   const request = new Request('https://example.org/api/status');
   const result = await worker.fetch(request, { DB });
   assert.equal(result.headers.get('Cache-Control'), 'no-store');
-  assert.equal((await result.json()).state, 'unknown');
+  assert.deepEqual(await result.json(), { state: 'live', startedAt: start, checkedAt: now, now });
+  assert.equal(upstream.mock.callCount(), 1);
   assert.equal((await worker.fetch(new Request(request, { method: 'POST' }), { DB })).status, 405);
   assert.equal((await worker.fetch(new Request('https://example.org/api/debug'), { DB })).status, 404);
   const failure = await worker.fetch(request, {});
   assert.equal(failure.status, 503);
   assert.deepEqual(await failure.json(), { state: 'unknown' });
+  assert.equal(upstream.mock.callCount(), 1);
+});
+
+test('a fresh observation stays valid through 150 seconds, then the first reader refreshes it', async t => {
+  const db = database(t);
+  await refresh(db, () => parseChannel([live], now));
+  const query = t.mock.fn(() => parseChannel([offline], now));
+  t.mock.timers.tick(150_000);
+  assert.equal((await readStatus(db, query)).state, 'live');
+  assert.equal(query.mock.callCount(), 0);
+  t.mock.timers.tick(1);
+  const result = await readStatus(db, query);
+  assert.equal(result.state, 'offline');
+  assert.equal(result.startedAt, start);
+  assert.equal(result.checkedAt, now + 150_001);
+  assert.deepEqual(await readStatus(db, query), result);
+  assert.equal(query.mock.callCount(), 1);
+});
+
+for (const initial of ['empty', 'expired']) {
+  test('simultaneous readers share one IVR request for an ' + initial + ' record', async t => {
+    const db = database(t);
+    if (initial === 'expired') {
+      await refresh(db, () => ({ state: 'offline', startedAt: null }));
+      t.mock.timers.tick(151_000);
+    }
+    const query = t.mock.fn(async () => parseChannel([live], now));
+    const results = await Promise.all(Array.from({ length: 24 }, () => readStatus(db, query)));
+    assert.equal(query.mock.callCount(), 1);
+    for (const result of results) {
+      assert.equal(result.state, 'live');
+      assert.equal(result.startedAt, start);
+    }
+  });
+}
+
+test('a failed recovery preserves the start and allows one retry after a full minute', async t => {
+  const db = database(t);
+  t.mock.method(console, 'warn', () => {});
+  await refresh(db, () => parseChannel([live], now));
+  t.mock.timers.tick(151_000);
+  const query = t.mock.fn(() => { throw new Error('unavailable'); });
+  const failed = await readStatus(db, query);
+  assert.equal(failed.state, 'unknown');
+  assert.equal(failed.startedAt, start);
+  assert.equal(failed.checkedAt, now);
+  t.mock.timers.tick(59_999);
+  assert.equal((await readStatus(db, query)).state, 'unknown');
+  assert.equal(query.mock.callCount(), 1);
+  t.mock.timers.tick(1);
+  const recovered = await readStatus(db, () => parseChannel([offline], now));
+  assert.equal(recovered.state, 'offline');
+  assert.equal(recovered.startedAt, start);
+});
+
+test('a newer scheduled check wins over an outstanding recovery', async t => {
+  const db = database(t);
+  const began = Promise.withResolvers();
+  const delayed = Promise.withResolvers();
+  const first = readStatus(db, () => {
+    began.resolve();
+    return delayed.promise;
+  });
+  await began.promise;
+  t.mock.timers.tick(500);
+  await refresh(db, () => parseChannel([live], now));
+  delayed.resolve({ state: 'offline', startedAt: null });
+  const result = await first;
+  assert.equal(result.state, 'live');
+  assert.equal(result.startedAt, start);
+  assert.equal(result.checkedAt, now + 500);
 });
 
 test('the timer rolls over into days without depending on the device time zone', () => {
