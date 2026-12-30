@@ -1,10 +1,10 @@
 # Koizumi Live
 
-A responsive Traditional Chinese status page for [小熊貓泉 on Twitch](https://www.twitch.tv/koizumi_000).
+[Koizumi Live](https://koizumi-live.ycc-studio.workers.dev/) is a responsive Traditional Chinese status page for [小熊貓泉 on Twitch](https://www.twitch.tv/koizumi_000).
 
 A Cloudflare Workers Cron Trigger checks the public [IVR channel endpoint](https://api.ivr.fi/v2/twitch/user?login=koizumi_000) once a minute. IVR is an independent source and its results may be delayed. The Worker stores one row in D1. It keeps the start of the latest broadcast across sign-off and uses the latest available broadcast history if it missed a session. It cannot reconstruct a stream that neither source observed.
 
-The page reads `GET /api/status` on load and once per minute while visible. The refresh button reads the latest saved status. The timer uses server time and advances locally. Both live duration and elapsed time after sign-off count from the **start** of the broadcast. Dates use Asia/Taipei. Failed checks and observations over 150 seconds old show an unconfirmed state. There is no public write route.
+The page reads `GET /api/status` on load and once per minute while visible. The timer uses server time and advances locally. Both live duration and elapsed time after sign-off count from the **start** of the broadcast. Dates use Asia/Taipei. Failed checks and observations over 150 seconds old show an unconfirmed state. There is no public write route.
 
 ## Local development
 
@@ -21,13 +21,13 @@ On the local development server, request `/__scheduled?cron=*+*+*+*+*` to simula
 
 ## Deployment
 
-The configuration targets the project's dedicated D1 database. Verify the account and binding before running a deployment. Secrets and local state do not belong in Git.
+The configuration targets the project's dedicated D1 database. The deployment commands use the named Wrangler profile `koizumi-live` to keep the default profile separate. Verify the account and binding before running a deployment. Secrets and local state do not belong in Git.
 
 ```sh
-npx wrangler whoami
+npx wrangler auth list
 npx wrangler deploy --dry-run
-npx wrangler d1 execute DB --remote --file=schema.sql
-npm run deploy
+npx wrangler d1 execute DB --remote --file=schema.sql --profile koizumi-live
+npm run deploy -- --profile koizumi-live
 ```
 
 The schema is idempotent. Check that `checkedAt` advances between two successful checks on the public status route. Cloudflare documents [propagation delays for new schedules](https://developers.cloudflare.com/workers/configuration/cron-triggers/).

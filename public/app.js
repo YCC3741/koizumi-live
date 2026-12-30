@@ -28,7 +28,7 @@ function synchroniseTimer() {
 
 function render(data) {
   snapshot = { ...data, receivedAt: performance.now() };
-  const { state, startedAt, checkedAt } = snapshot;
+  const { state, startedAt } = snapshot;
   const live = state === 'live';
   const unknown = state === 'unknown';
   const showTimer = !unknown && Boolean(startedAt);
@@ -39,7 +39,6 @@ function render(data) {
     get('link-text').textContent = live ? '前往 Twitch 觀看' : '前往 Twitch 頻道';
     document.title = '小熊貓泉' + (unknown ? '・' : '') + labels[state] + '｜Koizumi Live';
   }
-  get('updated').textContent = checkedAt ? '最後確認 ' + taipeiTime(checkedAt, unknown) : '重新查詢';
   get('caption').textContent = live ? '已開台' : '距離上次開台已過';
   if (unknown) get('caption').textContent = '暫時無法確認，稍後會自動重試。';
   else if (!startedAt) get('caption').textContent = '尚無上次開台紀錄';
@@ -65,7 +64,6 @@ async function update() {
   if (pending || document.hidden) return;
   pending = true;
   lastRequest = Date.now();
-  get('refresh').setAttribute('aria-busy', 'true');
   try {
     const res = await fetch('/api/status', { signal: AbortSignal.timeout(10000), cache: 'no-store' });
     if (!res.ok) throw new Error('Status unavailable');
@@ -76,12 +74,10 @@ async function update() {
     render({ ...snapshot, state: 'unknown' });
   } finally {
     pending = false;
-    get('refresh').removeAttribute('aria-busy');
     schedule();
   }
 }
 
-get('refresh').addEventListener('click', update);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || Date.now() - lastRequest < pollInterval) synchroniseTimer();
   schedule();

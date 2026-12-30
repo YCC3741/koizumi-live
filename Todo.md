@@ -7,5 +7,10 @@
 - [x] Build a responsive Traditional Chinese page and link to the correct channel.
 - [x] Test live, offline, empty, stale and unavailable states.
 - [x] Check desktop, tablet and mobile layouts and keyboard access.
-- [ ] Review the files and push to the private YCC3741/koizumi-live repository.
+- [x] Review the files and push to the private YCC3741/koizumi-live repository.
 - [ ] Publish on workers.dev and verify scheduled updates and the public page.
+
+## [Task: koizumi-live-002] Remove the status footer on all screen sizes
+
+- [x] Remove the manual refresh control and update text while retaining automatic polling.
+- [ ] Check the responsive layouts and verify the published revision.
