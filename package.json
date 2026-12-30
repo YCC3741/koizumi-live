@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "wrangler dev --test-scheduled",
     "test": "node --test",
-    "deploy": "wrangler deploy"
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
+    "deploy": "npm run db:migrate && wrangler deploy"
   },
   "engines": {
     "node": ">=24"

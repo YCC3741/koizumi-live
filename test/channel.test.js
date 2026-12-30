@@ -18,7 +18,7 @@ function database(t) {
   t.mock.timers.enable({ apis: ['Date'], now });
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
-  db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../migrations/0001_channel_status.sql', import.meta.url), 'utf8'));
   return {
     prepare(sql) {
       const statement = db.prepare(sql);

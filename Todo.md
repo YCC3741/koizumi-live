@@ -21,3 +21,10 @@
 - [x] Coordinate simultaneous visitors through D1 and limit additional attempts to one per minute.
 - [x] Verify timing boundaries, concurrent requests, upstream failures and schedule recovery.
 - [x] Push the revision, deploy it and verify the public status and schedule.
+
+## [Task: koizumi-live-004] Hand over the public repository and withdraw the original deployment
+
+- [x] Remove the original Worker, public route and schedule and release the account subdomain.
+- [x] Remove deployment-specific identifiers and automate D1 setup in the recipient's account.
+- [x] Document deployment and optional custom domain setup for a collaborator.
+- [x] Test the migration and Worker locally and publish the handover to the public repository.

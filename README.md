@@ -1,6 +1,25 @@
 # Koizumi Live
 
-[Koizumi Live](https://koizumi-live.ycc-studio.workers.dev/) is a responsive Traditional Chinese status page for [小熊貓泉 on Twitch](https://www.twitch.tv/koizumi_000).
+Koizumi Live shows whether [小熊貓泉](https://www.twitch.tv/koizumi_000) is live on Twitch. When the channel is offline, it shows how long ago the latest broadcast **started**. The Traditional Chinese page works on desktop and mobile.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/YCC3741/koizumi-live)
+
+## Deploy to your Cloudflare account
+
+1. Select **Deploy to Cloudflare** above. Sign in to your own Cloudflare and GitHub accounts. Choose the Cloudflare account that manages your domain.
+2. Choose a name for your copy of the repository and the Worker. Create a new D1 database for the `DB` binding. Cloudflare replaces the all-zero database ID in `wrangler.jsonc` in your copy.
+3. Check that the deploy command is `npm run deploy`. It applies the [D1 migrations](migrations/) before publishing the Worker, static files and one-minute Cron Trigger. No Twitch API key is required.
+4. Select **Deploy**. Open the resulting site and visit `/api/status`. The first visit can fetch fresh data. Check that `checkedAt` advances after the schedule starts. [New schedules can take time to propagate](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
+
+Cloudflare connects Workers Builds to **your copy**. Push future changes to its production branch. Changes here do not automatically update your site. See [how the deployment button works](https://developers.cloudflare.com/workers/platform/deploy-buttons/).
+
+### Use your own domain
+
+In **Workers & Pages**, open your Worker and select **Settings → Domains & Routes → Add → Custom Domain**. Enter an unused hostname such as `live.example.com` and confirm. Cloudflare manages DNS and the certificate. Keep any existing website on the root domain. You do not need a CNAME to the original developer's account.
+
+Open the new hostname and its `/api/status` path. Once both work, you can disable the default URL by setting `workers_dev` to `false` in your copy and redeploying. See [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+
+## How it works
 
 A Cloudflare Workers Cron Trigger checks the public [IVR channel endpoint](https://api.ivr.fi/v2/twitch/user?login=koizumi_000) once a minute. IVR is an independent source and its results may be delayed. The Worker stores one row in D1. It keeps the start of the latest broadcast across sign-off and uses the latest available broadcast history if it missed a session. It cannot reconstruct a stream that neither source observed.
 
@@ -15,24 +34,23 @@ Use Node.js 24 or later. Install the pinned dependencies and initialise the loca
 ```sh
 npm ci
 npm test
-npx wrangler d1 execute DB --local --file=schema.sql
+npm run db:local
 npm run dev
 ```
 
 Open `/` or `/api/status` on the local development server to exercise the initial check. Request `/__scheduled?cron=*+*+*+*+*` to simulate a scheduled check and verify that `checkedAt` advances.
 
-## Deployment
+## Manual deployment with Wrangler
 
-The configuration targets the project's dedicated D1 database. The deployment commands use the named Wrangler profile `koizumi-live` to keep the default profile separate. Verify the account and binding before running a deployment. Secrets and local state do not belong in Git.
+If you prefer the command line, clone the repository, run `npm ci` and sign in. Verify the target account before creating any resources.
 
 ```sh
-npx wrangler auth list
-npx wrangler deploy --dry-run
-npx wrangler d1 execute DB --remote --file=schema.sql --profile koizumi-live
-npm run deploy -- --profile koizumi-live
+npx wrangler login
+npx wrangler whoami
+npx wrangler d1 create koizumi-live
 ```
 
-The schema is idempotent. Check that `checkedAt` advances between two successful checks on the public status route. Cloudflare documents [propagation delays for new schedules](https://developers.cloudflare.com/workers/configuration/cron-triggers/).
+In your copy of `wrangler.jsonc`, set the existing `DB` binding's `database_name` and `database_id` to the values returned by Wrangler. Keep a single binding. Run `npm run deploy` for the first release and subsequent updates. Reuse the same database to preserve the last broadcast time. Keep credentials and local state out of Git.
 
 ## Usage
 
