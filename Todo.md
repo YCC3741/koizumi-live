@@ -20,4 +20,4 @@
 - [x] Keep the existing schedule and check IVR on demand for empty or expired observations.
 - [x] Coordinate simultaneous visitors through D1 and limit additional attempts to one per minute.
 - [x] Verify timing boundaries, concurrent requests, upstream failures and schedule recovery.
-- [ ] Push the revision, deploy it and verify the public status and schedule.
+- [x] Push the revision, deploy it and verify the public status and schedule.
